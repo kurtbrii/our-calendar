@@ -1,0 +1,47 @@
+/**
+ * Option A: a Google Calendar style month, weeks starting on Sunday.
+ *
+ * Called from: app/page.tsx → CalendarApp → MonthView
+ */
+import { dayKey, monthGrid } from "@/lib/dates";
+import type { Entry, Label } from "@/lib/labels";
+import Chips from "./Chips";
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+type Props = {
+  /** Any day in the month to show. ex: new Date(2026, 10, 1) */
+  month: Date;
+  /** Visible entries by day key. ex: Map { "2026-11-26" => [entry] } */
+  byDay: Map<string, Entry[]>;
+  labels: Label[];
+  /** Opens the day dialog next to the clicked cell. */
+  onOpen: (date: Date, anchor: DOMRect) => void;
+};
+
+export default function MonthView({ month, byDay, labels, onOpen }: Props) {
+  const today = dayKey(new Date());
+  const days = monthGrid(month.getFullYear(), month.getMonth());
+  return (
+    <div className="month">
+      <div className="weekdays">
+        {WEEKDAYS.map((d) => <div key={d}>{d}</div>)}
+      </div>
+      {/* the key remounts the grid on every month change, which replays the fade-in */}
+      <div className="weeks" key={dayKey(days[0])}>
+        {days.map((date) => {
+          const key = dayKey(date);
+          return (
+            <button key={key} className={date.getMonth() === month.getMonth() ? "day" : "day outside"}
+              onClick={(e) => onOpen(date, e.currentTarget.getBoundingClientRect())}>
+              <span className={key === today ? "day-num today" : "day-num"}>
+                {date.getDate() === 1 ? date.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : date.getDate()}
+              </span>
+              <Chips entries={byDay.get(key) ?? []} labels={labels} max={3} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
