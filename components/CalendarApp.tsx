@@ -41,6 +41,7 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
   const [cursor, setCursor] = useState(() => new Date());
   const [open, setOpen] = useState<{ date: Date; anchor?: DOMRect } | null>(null);
   const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false); // labels drawer on tablet and phone; desktop always shows the sidebar
   const [dragged, setDragged] = useState<Entry | null>(null);
   const [over, setOver] = useState<string | null>(null); // day key under the dragged chip, for the drop highlight
 
@@ -166,8 +167,12 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
   const viewProps = { byDay, labels, cellProps, chipProps };
 
   return (
-    <div className={notesOpen ? "app notes-open" : "app"}>
+    <div className={["app", notesOpen && "notes-open", menuOpen && "sidebar-open"].filter(Boolean).join(" ")}>
       <header className="topbar">
+        {/* Tablet and phone only: the labels sidebar becomes a drawer */}
+        <button className="icon-btn menu-btn" aria-label="Labels" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
+          <Icon name="sidebar" />
+        </button>
         <div className="brand">
           <span className="brand-mark">{new Date().getDate()}</span>
           <span className="brand-name">Our Calendar</span>
@@ -184,13 +189,16 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
           <button aria-pressed={view === "month"} onClick={() => setView("month")}>Month</button>
           <button aria-pressed={view === "year"} onClick={() => setView("year")}>Year</button>
         </div>
-        <button className="icon-btn" aria-label="Notes" aria-expanded={notesOpen} onClick={() => setNotesOpen(!notesOpen)}>
+        <button className="icon-btn notes-toggle" aria-label="Notes" aria-expanded={notesOpen} onClick={() => setNotesOpen(!notesOpen)}>
           <Icon name="menu" />
         </button>
+        <span className="topbar-break" aria-hidden /> {/* phone: starts the top bar's second row */}
       </header>
 
       <aside className="sidebar">
-        <button className="create" onClick={() => onOpen(new Date())}><Icon name="plus" size={22} />New entry</button>
+        <button className="create" onClick={() => { setMenuOpen(false); onOpen(new Date()); }}>
+          <Icon name="plus" size={22} />New entry
+        </button>
         <LabelList labels={labels} onToggle={(id) => setShown((s) => ({ ...s, [id]: !(s[id] ?? true) }))} onColor={saveColor} />
         <p className="hint">Saved to your calendar online</p>
       </aside>
@@ -204,6 +212,8 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
       </main>
 
       <NotesPanel open={notesOpen} notes={notes} onAdd={addNote} onDelete={deleteNote} />
+      {/* Tablet and phone: dims the calendar behind an open drawer; a tap closes it */}
+      <div className="scrim" aria-hidden onClick={() => { setMenuOpen(false); setNotesOpen(false); }} />
 
       {open && (
         <DayDialog date={open.date} anchor={open.anchor} labels={labels}

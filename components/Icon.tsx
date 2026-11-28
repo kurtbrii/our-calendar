@@ -10,6 +10,7 @@ const PATHS = {
   menu: "M4 7h16M4 12h16M4 17h10",
   close: "M6 6l12 12M18 6L6 18",
   plus: "M12 5v14M5 12h14",
+  sidebar: "M4 5h16v14H4zM9.5 5v14",
 };
 
 /**

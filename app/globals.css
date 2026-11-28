@@ -73,11 +73,17 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
 .nav { display: flex; }
 .title {
   flex: 1;
+  min-width: 0;
   margin-left: 6px;
-  font: 30px/1 var(--font-serif);
+  font: 30px/1.25 var(--font-serif);
   letter-spacing: 0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   animation: fade-up 0.35s var(--ease);
 }
+/* Shown only on smaller screens (see "Devices" below); .topbar raises the specificity above .icon-btn's display */
+.topbar .menu-btn, .topbar-break, .scrim { display: none; }
 
 .btn {
   height: 36px;
@@ -261,7 +267,7 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
 /* position: relative anchors the hidden .sr-only day labels here; without it they stretch the whole page */
 .year-scroll { position: relative; height: 100%; overflow: auto; overscroll-behavior: contain; }
 .year {
-  width: max(100%, 52px + 12 * 150px);
+  width: max(100%, 52px + 12 * var(--month-col, 150px));
   table-layout: fixed;
   border-collapse: separate; /* sticky cells keep their borders only when borders are not collapsed */
   border-spacing: 0;
@@ -404,12 +410,89 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
 .toast .icon-btn { width: 30px; height: 30px; color: var(--paper); }
 .toast .icon-btn:hover { background: rgba(246, 241, 236, 0.12); color: var(--paper); }
 
+/* ---------- Devices ---------- */
+
+/* Tablet and small laptop: labels become a drawer from the left, notes slide over the calendar from the right */
+@media (max-width: 1099px) {
+  .app,
+  .app.notes-open { grid-template-areas: "top" "main"; grid-template-columns: minmax(0, 1fr); }
+  .topbar { padding: 0 12px; gap: 8px; }
+  .topbar .menu-btn { display: grid; }
+  .brand { width: auto; }
+  .brand-name { display: none; }
+  .title { font-size: clamp(22px, 3.2vw, 30px); }
+  .main { padding: 0 12px 12px; }
+
+  .sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 20;
+    width: min(288px, 85vw);
+    padding: 20px 16px;
+    background: var(--paper);
+    box-shadow: 0 0 40px rgba(46, 31, 27, 0.18);
+    transform: translateX(-100%);
+    visibility: hidden; /* keeps the closed drawer out of Tab order */
+    transition: transform 0.4s var(--ease), visibility 0s 0.4s;
+  }
+  .app.sidebar-open .sidebar { transform: none; visibility: visible; transition: transform 0.4s var(--ease); }
+
+  .notes { position: fixed; inset: 0 0 0 auto; z-index: 20; width: min(380px, 100vw); }
+  .app:not(.notes-open) .notes { pointer-events: none; }
+  .notes-inner {
+    width: 100%; height: 100%;
+    border: 0; border-radius: 0;
+    box-shadow: 0 0 40px rgba(46, 31, 27, 0.18);
+    opacity: 1;
+    transform: translateX(100%);
+  }
+
+  .scrim {
+    display: block;
+    position: fixed; inset: 0; z-index: 15;
+    background: rgba(46, 31, 27, 0.28);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+  .app.sidebar-open .scrim, .app.notes-open .scrim { opacity: 1; pointer-events: auto; }
+}
+
+/* Phone: two-row top bar, compact cells, the day popover becomes a bottom sheet */
+@media (max-width: 699px) {
+  :root { --month-col: 118px; }
+  .app { grid-template-rows: auto minmax(0, 1fr); }
+  .topbar { flex-wrap: wrap; row-gap: 6px; padding: 10px 10px 8px; }
+  .brand { display: none; }
+  .menu-btn { order: 1; }
+  .title { order: 2; margin: 0; font-size: 24px; text-align: center; }
+  .notes-toggle { order: 3; }
+  .topbar-break { display: block; order: 4; flex-basis: 100%; }
+  .topbar > .btn { order: 5; }
+  .nav { order: 6; }
+  .segmented { order: 7; margin: 0 0 0 auto; }
+  .main { padding: 0 8px 8px; }
+  .surface { border-radius: 16px; }
+
+  .weekdays div { padding: 10px 0 8px; font-size: 10px; letter-spacing: 0.06em; }
+  .day { padding: 4px 2px 6px; gap: 2px; }
+  .day-num { min-width: 24px; height: 24px; padding: 0 4px; font-size: 12px; }
+  .chip { padding: 1px 4px 1px 5px; border-radius: 4px; font-size: 10px; line-height: 14px; box-shadow: inset 2px 0 0 var(--c); }
+  .more { padding: 0 3px; font-size: 10px; }
+
+  .day-dialog { width: 100%; max-width: 100%; max-height: 88dvh; margin: auto 0 0; border-radius: 22px 22px 0 0; }
+  .day-dialog[open] { animation: sheet-up 0.35s var(--ease); }
+  .sheet { padding: 18px 18px 24px; }
+
+  input, textarea { font-size: 16px; } /* below 16px, iPhone Safari zooms the page when a field is focused */
+  .note-title-input { font-size: 19px; }
+}
+
 /* ---------- Motion ---------- */
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 /* Same slide as the Notes panel (translateX 24px, --ease), plus the height growing from zero */
+@keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes note-in { from { grid-template-rows: 0fr; margin-bottom: 0; opacity: 0; transform: translateX(24px); } }
 
 @media (prefers-reduced-motion: reduce) {

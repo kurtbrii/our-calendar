@@ -30,6 +30,7 @@ export default function DayDialog({ date, anchor, entries, labels, onSave, onDel
     { id: newId(), date: dayKey(date), labelId: label.id, values: {} };
   const [draft, setDraft] = useState(() => draftFor(labels[0]));
   const label = labels.find((l) => l.id === draft.labelId)!;
+  const anchored = anchor && !matchMedia("(max-width: 699px)").matches; // phones get a bottom sheet instead (globals.css)
   const editing = entries.some((e) => e.id === draft.id);
 
   // Open as a modal (focus trap, Esc, backdrop for free), then place it beside the clicked cell inside the viewport.
@@ -37,12 +38,12 @@ export default function DayDialog({ date, anchor, entries, labels, onSave, onDel
     const dialog = ref.current!;
     if (!dialog.open) dialog.showModal();
     dialog.querySelector<HTMLElement>("input, textarea")?.focus();
-    if (!anchor) return;
-    const { width, height } = dialog.getBoundingClientRect();
+    if (!anchor || !anchored) return;
+    const { offsetWidth: width, offsetHeight: height } = dialog; // layout size; the opening animation's scale would shrink a bounding rect
     const right = anchor.right + 8;
     dialog.style.left = `${Math.max(8, right + width < innerWidth ? right : anchor.left - 8 - width)}px`;
     dialog.style.top = `${Math.max(8, Math.min(anchor.top, innerHeight - height - 8))}px`;
-  }, [anchor]);
+  }, [anchor, anchored]);
 
   const discard = useRef(false);
   const hasContent = Object.values(draft.values).some((v) => v.trim());
@@ -68,7 +69,7 @@ export default function DayDialog({ date, anchor, entries, labels, onSave, onDel
   };
 
   return (
-    <dialog ref={ref} className={anchor ? "day-dialog anchored" : "day-dialog"} aria-labelledby="day-title"
+    <dialog ref={ref} className={anchored ? "day-dialog anchored" : "day-dialog"} aria-labelledby="day-title"
       onClose={() => { if (!discard.current) keep(); onClose(); }} onClick={(e) => e.target === e.currentTarget && close()}>
       <form className="sheet" onSubmit={save}>
         <header className="sheet-head">
