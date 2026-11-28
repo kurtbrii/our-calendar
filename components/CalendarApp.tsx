@@ -6,20 +6,22 @@
  */
 import { useEffect, useState, type HTMLAttributes } from "react";
 import * as actions from "@/app/actions";
-import { dayKey } from "@/lib/dates";
+import { dayKey, fromKey } from "@/lib/dates";
 import { LABELS, type CalendarData, type Entry, type Note } from "@/lib/labels";
 import { clearLegacy, readLegacy, useStored } from "@/lib/storage";
+import Agenda from "./Agenda";
 import DayDialog from "./DayDialog";
 import { Icon } from "./Icon";
 import LabelList from "./LabelList";
 import MonthView from "./MonthView";
 import NotesPanel from "./NotesPanel";
+import { usePhone } from "./usePhone";
 import YearView from "./YearView";
 
 type View = "month" | "year";
 
 /** Props for one day cell: open on click or Enter/Space, and accept a dropped chip. ex: <div {...cellProps(date)}> */
-export type CellProps = (date: Date) => HTMLAttributes<HTMLDivElement> & { "data-over"?: boolean };
+export type CellProps = (date: Date) => HTMLAttributes<HTMLDivElement> & { "data-over"?: boolean; "data-selected"?: boolean };
 /** Props that make one chip draggable. ex: <span {...chipProps(entry)}> */
 export type ChipProps = (entry: Entry) => HTMLAttributes<HTMLSpanElement> & { "data-dragging"?: boolean };
 
@@ -42,6 +44,8 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
   const [open, setOpen] = useState<{ date: Date; anchor?: DOMRect } | null>(null);
   const [error, setError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false); // labels drawer on tablet and phone; desktop always shows the sidebar
+  const [selected, setSelected] = useState(() => dayKey(new Date())); // phone Month view: the day the agenda shows
+  const agenda = usePhone() && view === "month"; // phone Month view: dot grid + agenda list, like Google Calendar mobile
   const [dragged, setDragged] = useState<Entry | null>(null);
   const [over, setOver] = useState<string | null>(null); // day key under the dragged chip, for the drop highlight
 
@@ -131,14 +135,20 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
   };
   const cellProps: CellProps = (date) => {
     const key = dayKey(date);
+    // Phone Month view: a tap selects the day and the agenda below shows it; elsewhere it opens the day.
+    const activate = (cell: HTMLElement) => {
+      if (!agenda) return onOpen(date, cell.getBoundingClientRect());
+      setSelected(key);
+      if (date.getMonth() !== cursor.getMonth()) setCursor(date); // a grey neighbor-month day turns the page
+    };
     return {
       role: "button",
       tabIndex: 0,
-      onClick: (e) => onOpen(date, e.currentTarget.getBoundingClientRect()),
+      onClick: (e) => activate(e.currentTarget),
       onKeyDown: (e) => {
         if (e.key !== "Enter" && e.key !== " ") return;
         e.preventDefault(); // Space would scroll the page
-        onOpen(date, e.currentTarget.getBoundingClientRect());
+        activate(e.currentTarget);
       },
       onDragOver: (e) => {
         if (!canDrop(key)) return; // not calling preventDefault shows the "not allowed" cursor
@@ -151,6 +161,7 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
         endDrag();
       },
       "data-over": over === key || undefined,
+      "data-selected": (agenda && key === selected) || undefined,
     };
   };
   const chipProps: ChipProps = (entry) => ({
@@ -177,7 +188,7 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
           <span className="brand-mark">{new Date().getDate()}</span>
           <span className="brand-name">Our Calendar</span>
         </div>
-        <button className="btn" onClick={() => setCursor(new Date())}>Today</button>
+        <button className="btn" onClick={() => { setCursor(new Date()); setSelected(dayKey(new Date())); }}>Today</button>
         <div className="nav">
           <button className="icon-btn" aria-label={`Previous ${view}`} onClick={() => step(-1)}><Icon name="left" /></button>
           <button className="icon-btn" aria-label={`Next ${view}`} onClick={() => step(1)}><Icon name="right" /></button>
@@ -204,11 +215,17 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
       </aside>
 
       <main className="main">
-        <div className="surface" key={view}>
+        <div className={agenda ? "surface has-agenda" : "surface"} key={view}>
           {view === "month"
             ? <MonthView month={cursor} {...viewProps} />
             : <YearView year={cursor.getFullYear()} {...viewProps} />}
+          {agenda && <Agenda month={cursor} selected={selected} byDay={byDay} labels={labels} onOpen={onOpen} />}
         </div>
+        {agenda && (
+          <button className="fab" aria-label="New entry on the selected day" onClick={() => onOpen(fromKey(selected))}>
+            <Icon name="plus" size={26} />
+          </button>
+        )}
       </main>
 
       <NotesPanel open={notesOpen} notes={notes} onAdd={addNote} onDelete={deleteNote} />

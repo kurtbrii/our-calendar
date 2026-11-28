@@ -15,6 +15,14 @@ export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /**
+ * The local calendar day a key names (the reverse of dayKey).
+ *
+ * @param key ex: "2026-11-26"
+ * @returns Local midnight of that day. ex: new Date(2026, 10, 26)
+ */
+export const fromKey = (key: string) => new Date(`${key}T00:00`);
+
+/**
  * Number of days in a month. Leap years come for free from the Date overflow.
  *
  * @param year ex: 2028

@@ -1,7 +1,13 @@
 /** Self-check for the date math both views depend on. Run with `npm test`. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayKey, daysInMonth, isWeekend, monthGrid } from "./dates.ts";
+import { dayKey, daysInMonth, fromKey, isWeekend, monthGrid } from "./dates.ts";
+
+test("fromKey reverses dayKey at local midnight", () => {
+  const d = fromKey("2026-03-08");
+  assert.equal(dayKey(d), "2026-03-08");
+  assert.equal(d.getHours(), 0);
+});
 
 test("month grid starts on Sunday and pads to whole weeks", () => {
   const nov2026 = monthGrid(2026, 10); // Nov 1 2026 is a Sunday

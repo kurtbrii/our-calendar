@@ -9,6 +9,7 @@ import { dayKey } from "@/lib/dates";
 import { summary, type Entry, type Label } from "@/lib/labels";
 import { newId } from "@/lib/storage";
 import { Icon } from "./Icon";
+import { usePhone } from "./usePhone";
 
 type Props = {
   /** ex: new Date(2026, 10, 26) */
@@ -30,7 +31,8 @@ export default function DayDialog({ date, anchor, entries, labels, onSave, onDel
     { id: newId(), date: dayKey(date), labelId: label.id, values: {} };
   const [draft, setDraft] = useState(() => draftFor(labels[0]));
   const label = labels.find((l) => l.id === draft.labelId)!;
-  const anchored = anchor && !matchMedia("(max-width: 699px)").matches; // phones get a bottom sheet instead (globals.css)
+  const phone = usePhone();
+  const anchored = anchor && !phone; // phones get a bottom sheet instead (globals.css)
   const editing = entries.some((e) => e.id === draft.id);
 
   // Open as a modal (focus trap, Esc, backdrop for free), then place it beside the clicked cell inside the viewport.
