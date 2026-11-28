@@ -370,6 +370,23 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
 .sheet-foot { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
 .sheet-foot .muted { flex: 1; font-size: 12px; color: var(--muted); }
 
+/* ---------- Error toast ---------- */
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 10;
+  display: flex; align-items: center; gap: 12px;
+  max-width: min(520px, calc(100vw - 32px));
+  padding: 10px 8px 10px 18px;
+  border-radius: 14px;
+  background: var(--noir);
+  color: var(--paper);
+  box-shadow: 0 12px 32px rgba(46, 31, 27, 0.28);
+  transform: translateX(-50%);
+  animation: fade-up 0.3s var(--ease);
+}
+.toast .icon-btn { width: 30px; height: 30px; color: var(--paper); }
+.toast .icon-btn:hover { background: rgba(246, 241, 236, 0.12); color: var(--paper); }
+
 /* ---------- Motion ---------- */
 
 @keyframes fade-in { from { opacity: 0; } }

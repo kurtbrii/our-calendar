@@ -1,15 +1,24 @@
-"use client";
-
 /**
- * The only route. It renders the calendar in the browser only.
- * The calendar reads localStorage and today's date on its first render, which the server cannot know.
+ * The only route. Loads the calendar's data from the database on every request, then hands it to the browser.
+ * The calendar itself still renders in the browser only, so "today" comes from the visitor's clock.
  *
  * Called from: GET / → Page
  */
-import dynamic from "next/dynamic";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import Calendar from "@/components/Calendar";
+import { loadCalendar } from "@/db/queries";
 
-const CalendarApp = dynamic(() => import("@/components/CalendarApp"), { ssr: false });
+/** Reads the database at request time, never at build time, so the page always shows current data. */
+async function CalendarWithData() {
+  await connection();
+  return <Calendar initial={await loadCalendar()} />;
+}
 
 export default function Page() {
-  return <CalendarApp />;
+  return (
+    <Suspense>
+      <CalendarWithData />
+    </Suspense>
+  );
 }

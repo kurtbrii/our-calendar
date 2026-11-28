@@ -2,23 +2,27 @@
  * The right-hand Notes panel: write a reminder, save it, delete it later.
  * The panel stays mounted so it can slide; `inert` keeps it out of Tab order while closed.
  *
- * Called from: app/page.tsx → CalendarApp → NotesPanel
+ * Called from: app/page.tsx → Calendar → CalendarApp → NotesPanel
  */
-import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useState, type FormEvent } from "react";
+import type { Note } from "@/lib/labels";
 import { newId } from "@/lib/storage";
 import { Icon } from "./Icon";
 
-/** ex: { id: "mi3k2x9qa7f1", text: "Book the table for Saturday", created: "2026-11-26T09:30:00.000Z" } */
-export type Note = { id: string; text: string; created: string };
+type Props = {
+  open: boolean;
+  /** Newest first. ex: [{ id: "n1", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z" }] */
+  notes: Note[];
+  onAdd: (note: Note) => void;
+  onDelete: (id: string) => void;
+};
 
-type Props = { open: boolean; notes: Note[]; setNotes: Dispatch<SetStateAction<Note[]>> };
-
-export default function NotesPanel({ open, notes, setNotes }: Props) {
+export default function NotesPanel({ open, notes, onAdd, onDelete }: Props) {
   const [text, setText] = useState("");
   const add = (e: FormEvent) => {
     e.preventDefault();
     if (!text.trim()) return; // Cmd+Enter submits even while the button is disabled
-    setNotes((all) => [{ id: newId(), text: text.trim(), created: new Date().toISOString() }, ...all]);
+    onAdd({ id: newId(), text: text.trim(), created: new Date().toISOString() });
     setText("");
   };
 
@@ -42,7 +46,7 @@ export default function NotesPanel({ open, notes, setNotes }: Props) {
                   <time dateTime={n.created}>
                     {new Date(n.created).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                   </time>
-                  <button className="icon-btn" aria-label="Delete note" onClick={() => setNotes((all) => all.filter((x) => x.id !== n.id))}>
+                  <button className="icon-btn" aria-label="Delete note" onClick={() => onDelete(n.id)}>
                     <Icon name="close" size={16} />
                   </button>
                 </div>
