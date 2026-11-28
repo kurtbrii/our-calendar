@@ -1,7 +1,7 @@
 /** Checks the input rules every Server Function relies on. Run with `npm test`. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanColor, cleanEntry, cleanId, cleanImport, cleanNote } from "./validate.ts";
+import { cleanColor, cleanDate, cleanEntry, cleanId, cleanImport, cleanNote } from "./validate.ts";
 
 const food = { id: "a1", date: "2026-11-27", labelId: "food", values: { breakfast: " Pancakes ", lunch: "", extra: "dropped" } };
 
@@ -18,6 +18,12 @@ test("entry rejects bad input", () => {
   assert.throws(() => cleanEntry({ ...food, values: { breakfast: 42 } }), /breakfast/);
   assert.throws(() => cleanEntry({ ...food, values: { breakfast: "a".repeat(1001) } }), /breakfast/);
   assert.throws(() => cleanEntry({ ...food, values: { breakfast: "   " } }), /empty/);
+});
+
+test("date must be a YYYY-MM-DD day key", () => {
+  assert.equal(cleanDate("2026-11-27"), "2026-11-27");
+  assert.throws(() => cleanDate("2026-11-27T00:00:00Z"), /date/);
+  assert.throws(() => cleanDate(null), /date/);
 });
 
 test("id must be short and plain", () => {

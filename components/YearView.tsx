@@ -1,11 +1,13 @@
 /**
  * Option B: the whole year as one sheet. Days 1–31 down the frozen left column, months across the frozen top row.
  * Weekends get the walnut tint. Days a month does not have (Feb 29 outside leap years, Feb 30–31, Apr 31, …) are black.
+ * Chips can be dragged to another day, across months too.
  *
- * Called from: app/page.tsx → CalendarApp → YearView
+ * Called from: app/page.tsx → Calendar → CalendarApp → YearView
  */
 import { dayKey, daysInMonth, isWeekend } from "@/lib/dates";
 import type { Entry, Label } from "@/lib/labels";
+import type { CellProps, ChipProps } from "./CalendarApp";
 import Chips from "./Chips";
 
 const MONTHS = Array.from({ length: 12 }, (_, m) => new Date(2000, m, 1).toLocaleDateString("en-US", { month: "long" }));
@@ -17,11 +19,12 @@ type Props = {
   /** Visible entries by day key. ex: Map { "2027-01-16" => [entry] } */
   byDay: Map<string, Entry[]>;
   labels: Label[];
-  /** Opens the day dialog next to the clicked cell. */
-  onOpen: (date: Date, anchor: DOMRect) => void;
+  /** Click/keyboard to open the day, and drop target for a dragged chip. */
+  cellProps: CellProps;
+  chipProps: ChipProps;
 };
 
-export default function YearView({ year, byDay, labels, onOpen }: Props) {
+export default function YearView({ year, byDay, labels, cellProps, chipProps }: Props) {
   const today = dayKey(new Date());
   return (
     <div className="year-scroll">
@@ -42,11 +45,10 @@ export default function YearView({ year, byDay, labels, onOpen }: Props) {
                 const key = dayKey(date);
                 return (
                   <td key={month} className={isWeekend(date) ? "weekend" : undefined}>
-                    <button className={key === today ? "today" : undefined}
-                      onClick={(e) => onOpen(date, e.currentTarget.getBoundingClientRect())}>
+                    <div className={key === today ? "cell today" : "cell"} {...cellProps(date)}>
                       <span className="sr-only">{date.toDateString()}</span>
-                      <Chips entries={byDay.get(key) ?? []} labels={labels} max={2} />
-                    </button>
+                      <Chips entries={byDay.get(key) ?? []} labels={labels} max={2} chipProps={chipProps} />
+                    </div>
                   </td>
                 );
               })}

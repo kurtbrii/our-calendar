@@ -26,6 +26,13 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 export const cleanId = (id: unknown): string => (typeof id === "string" && ID.test(id) ? id : invalid("id"));
 
 /**
+ * @param date ex: "2026-11-27"
+ * @returns The same day key. ex: "2026-11-27"
+ * @throws Error when it is not "YYYY-MM-DD".
+ */
+export const cleanDate = (date: unknown): string => (typeof date === "string" && DAY.test(date) ? date : invalid("date"));
+
+/**
  * Keeps only the label's own fields, trimmed, and drops empty ones.
  *
  * @param input ex: { id: "a1", date: "2026-11-27", labelId: "food", values: { breakfast: " Pancakes ", extra: "x" } }
@@ -35,7 +42,7 @@ export const cleanId = (id: unknown): string => (typeof id === "string" && ID.te
 export function cleanEntry(input: unknown): Entry {
   if (!isObject(input) || !isObject(input.values)) return invalid("entry");
   const label = LABELS.find((l) => l.id === input.labelId) ?? invalid("label");
-  if (typeof input.date !== "string" || !DAY.test(input.date)) return invalid("date");
+  const date = cleanDate(input.date);
   const values: Record<string, string> = {};
   for (const { key } of label.fields) {
     const value = input.values[key];
@@ -44,7 +51,7 @@ export function cleanEntry(input: unknown): Entry {
     if (value.trim()) values[key] = value.trim();
   }
   if (!Object.keys(values).length) return invalid("entry: every field is empty");
-  return { id: cleanId(input.id), date: input.date, labelId: label.id, values };
+  return { id: cleanId(input.id), date, labelId: label.id, values };
 }
 
 /**

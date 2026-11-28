@@ -4,7 +4,7 @@
  *
  * Called from: app/page.tsx → Calendar (client-only) → CalendarApp
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type HTMLAttributes } from "react";
 import * as actions from "@/app/actions";
 import { dayKey } from "@/lib/dates";
 import { LABELS, type CalendarData, type Entry, type Note } from "@/lib/labels";
@@ -17,6 +17,11 @@ import NotesPanel from "./NotesPanel";
 import YearView from "./YearView";
 
 type View = "month" | "year";
+
+/** Props for one day cell: open on click or Enter/Space, and accept a dropped chip. ex: <div {...cellProps(date)}> */
+export type CellProps = (date: Date) => HTMLAttributes<HTMLDivElement> & { "data-over"?: boolean };
+/** Props that make one chip draggable. ex: <span {...chipProps(entry)}> */
+export type ChipProps = (entry: Entry) => HTMLAttributes<HTMLSpanElement> & { "data-dragging"?: boolean };
 
 /** Replaces the entry with the same id, or adds it. ex: upsert([a1], a1Edited) → [a1Edited] */
 const upsert = (all: Entry[], entry: Entry) =>
@@ -36,6 +41,8 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
   const [cursor, setCursor] = useState(() => new Date());
   const [open, setOpen] = useState<{ date: Date; anchor?: DOMRect } | null>(null);
   const [error, setError] = useState("");
+  const [dragged, setDragged] = useState<Entry | null>(null);
+  const [over, setOver] = useState<string | null>(null); // day key under the dragged chip, for the drop highlight
 
   // One time per browser: move what the localStorage version saved here into the database.
   useEffect(() => {
@@ -105,7 +112,58 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
       failed();
     });
   };
-  const viewProps = { byDay, labels, onOpen };
+  const moveEntry = (entry: Entry, date: string) => {
+    setEntries((all) => upsert(all, { ...entry, date }));
+    actions.moveEntry(entry.id, date).catch(() => {
+      setEntries((all) => upsert(all, entry));
+      failed();
+    });
+  };
+
+  // Drag a chip onto another day to move it, like Google Calendar. A day that has a Food refuses a second one.
+  const canDrop = (key: string) =>
+    !!dragged && key !== dragged.date &&
+    !(LABELS.find((l) => l.id === dragged.labelId)?.once && entries.some((e) => e.labelId === dragged.labelId && e.date === key));
+  const endDrag = () => {
+    setDragged(null);
+    setOver(null);
+  };
+  const cellProps: CellProps = (date) => {
+    const key = dayKey(date);
+    return {
+      role: "button",
+      tabIndex: 0,
+      onClick: (e) => onOpen(date, e.currentTarget.getBoundingClientRect()),
+      onKeyDown: (e) => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault(); // Space would scroll the page
+        onOpen(date, e.currentTarget.getBoundingClientRect());
+      },
+      onDragOver: (e) => {
+        if (!canDrop(key)) return; // not calling preventDefault shows the "not allowed" cursor
+        e.preventDefault();
+        if (over !== key) setOver(key);
+      },
+      onDrop: (e) => {
+        e.preventDefault();
+        if (dragged && canDrop(key)) moveEntry(dragged, key);
+        endDrag();
+      },
+      "data-over": over === key || undefined,
+    };
+  };
+  const chipProps: ChipProps = (entry) => ({
+    draggable: true,
+    onDragStart: (e) => {
+      e.stopPropagation();
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", entry.id); // Firefox starts a drag only when data is set
+      setDragged(entry);
+    },
+    onDragEnd: endDrag,
+    "data-dragging": dragged?.id === entry.id || undefined,
+  });
+  const viewProps = { byDay, labels, cellProps, chipProps };
 
   return (
     <div className={notesOpen ? "app notes-open" : "app"}>

@@ -1,10 +1,11 @@
 /**
- * Option A: a Google Calendar style month, weeks starting on Sunday.
+ * Option A: a Google Calendar style month, weeks starting on Sunday. Chips can be dragged to another day.
  *
- * Called from: app/page.tsx → CalendarApp → MonthView
+ * Called from: app/page.tsx → Calendar → CalendarApp → MonthView
  */
 import { dayKey, monthGrid } from "@/lib/dates";
 import type { Entry, Label } from "@/lib/labels";
+import type { CellProps, ChipProps } from "./CalendarApp";
 import Chips from "./Chips";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -15,11 +16,12 @@ type Props = {
   /** Visible entries by day key. ex: Map { "2026-11-26" => [entry] } */
   byDay: Map<string, Entry[]>;
   labels: Label[];
-  /** Opens the day dialog next to the clicked cell. */
-  onOpen: (date: Date, anchor: DOMRect) => void;
+  /** Click/keyboard to open the day, and drop target for a dragged chip. */
+  cellProps: CellProps;
+  chipProps: ChipProps;
 };
 
-export default function MonthView({ month, byDay, labels, onOpen }: Props) {
+export default function MonthView({ month, byDay, labels, cellProps, chipProps }: Props) {
   const today = dayKey(new Date());
   const days = monthGrid(month.getFullYear(), month.getMonth());
   return (
@@ -32,13 +34,12 @@ export default function MonthView({ month, byDay, labels, onOpen }: Props) {
         {days.map((date) => {
           const key = dayKey(date);
           return (
-            <button key={key} className={date.getMonth() === month.getMonth() ? "day" : "day outside"}
-              onClick={(e) => onOpen(date, e.currentTarget.getBoundingClientRect())}>
+            <div key={key} className={date.getMonth() === month.getMonth() ? "day" : "day outside"} {...cellProps(date)}>
               <span className={key === today ? "day-num today" : "day-num"}>
                 {date.getDate() === 1 ? date.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : date.getDate()}
               </span>
-              <Chips entries={byDay.get(key) ?? []} labels={labels} max={3} />
-            </button>
+              <Chips entries={byDay.get(key) ?? []} labels={labels} max={3} chipProps={chipProps} />
+            </div>
           );
         })}
       </div>

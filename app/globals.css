@@ -210,8 +210,18 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: grab;
+  user-select: none;
   animation: fade-in 0.25s var(--ease);
+  transition: opacity 0.15s;
 }
+.chip[data-dragging] { opacity: 0.35; } /* the chip left behind while its copy follows the pointer */
+/* The day under a dragged chip */
+.day[data-over], .year .cell[data-over] {
+  background: color-mix(in srgb, var(--walnut) 10%, transparent);
+  box-shadow: inset 0 0 0 2px var(--walnut);
+}
+.day:focus-visible, .year .cell:focus-visible { outline-offset: -2px; }
 .more { padding: 0 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
 
 /* Month (Option A) */
@@ -227,6 +237,7 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   text-align: left;
+  cursor: pointer;
   transition: background 0.15s;
 }
 .day:nth-child(7n) { border-right: 0; }
@@ -276,15 +287,15 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
 .year .corner { left: 0; z-index: 3; width: 52px; }
 .year td.weekend { background: var(--weekend); }
 .year td.void { background: var(--void); border-color: var(--void); }
-.year td button {
+.year .cell {
   width: 100%; min-height: 36px;
   display: flex; flex-direction: column; gap: 2px;
   padding: 4px;
-  text-align: left;
+  cursor: pointer;
   transition: background 0.15s;
 }
-.year td button:hover { background: var(--hover); }
-.year td button.today { box-shadow: inset 0 0 0 2px var(--noir); }
+.year .cell:hover { background: var(--hover); }
+.year .cell.today { box-shadow: inset 0 0 0 2px var(--noir); }
 .year .chip { font-size: 11.5px; line-height: 17px; }
 
 /* ---------- Notes panel ---------- */
