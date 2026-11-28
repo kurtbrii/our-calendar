@@ -34,10 +34,10 @@ export async function deleteEntry(id: string) {
   await db.delete(entries).where(eq(entries.id, cleanId(id)));
 }
 
-/** @param note ex: { id: "mi3k2x9qa7f1", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z" } (created is set by the database) */
+/** @param note ex: { id: "mi3k2x9qa7f1", title: "Flowers", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z" } (created is set by the database) */
 export async function addNote(note: Note) {
-  const { id, text } = cleanNote(note);
-  await db.insert(notes).values({ id, body: text });
+  const { id, title, text } = cleanNote(note);
+  await db.insert(notes).values({ id, title, body: text });
 }
 
 /** @param id ex: "mi3k2x9qa7f1" */
@@ -66,7 +66,7 @@ export async function importLocal(input: CalendarData): Promise<CalendarData> {
   if (data.entries.length) await db.insert(entries).values(data.entries).onConflictDoNothing();
   if (data.notes.length) {
     await db.insert(notes)
-      .values(data.notes.map((n) => ({ id: n.id, body: n.text, createdAt: new Date(n.created) })))
+      .values(data.notes.map((n) => ({ id: n.id, title: n.title, body: n.text, createdAt: new Date(n.created) })))
       .onConflictDoNothing();
   }
   for (const [labelId, color] of Object.entries(data.colors)) await saveLabelColor(labelId, color);

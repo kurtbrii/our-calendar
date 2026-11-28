@@ -28,11 +28,18 @@ test("id must be short and plain", () => {
 });
 
 test("note is trimmed and capped", () => {
-  assert.deepEqual(cleanNote({ id: "n1", text: " Buy flowers ", created: "2026-11-27T09:00:00.000Z" }), {
-    id: "n1", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z",
+  assert.deepEqual(cleanNote({ id: "n1", title: " Flowers ", text: " Buy flowers ", created: "2026-11-27T09:00:00.000Z" }), {
+    id: "n1", title: "Flowers", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z",
   });
-  assert.throws(() => cleanNote({ id: "n1", text: "  " }), /note text/);
   assert.throws(() => cleanNote({ id: "n1", text: "a".repeat(5001) }), /note text/);
+  assert.throws(() => cleanNote({ id: "n1", title: "a".repeat(121), text: "x" }), /note title/);
+  assert.throws(() => cleanNote({ id: "n1", title: 7, text: "x" }), /note/);
+});
+
+test("note needs a title, text, or both", () => {
+  assert.equal(cleanNote({ id: "n1", title: "Flowers", text: "" }).title, "Flowers");
+  assert.equal(cleanNote({ id: "n1", text: "Old note without a title" }).title, ""); // notes from before titles
+  assert.throws(() => cleanNote({ id: "n1", title: " ", text: "  " }), /empty/);
 });
 
 test("color must be a known swatch on a known label", () => {

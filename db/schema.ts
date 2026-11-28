@@ -51,17 +51,20 @@ export const entries = production.table(
   ],
 );
 
-/** A free-form reminder from the Notes panel. ex: { id: "mi3k2x9qa7f1", body: "Book the table for Saturday" } */
+/** A reminder from the Notes panel: a title, text, or both. ex: { id: "mi3k2x9qa7f1", title: "Dinner", body: "Book the table for Saturday" } */
 export const notes = production.table(
   "notes",
   {
     id: text("id").primaryKey(),
+    title: text("title").notNull().default(""),
     body: text("body").notNull(),
     ...timestamps,
   },
   (t) => [
     index("notes_created_at_idx").on(t.createdAt), // the panel lists newest first
     check("notes_id_format", sql`${t.id} ~ '^[A-Za-z0-9_-]{1,64}$'`),
-    check("notes_body_length", sql`char_length(${t.body}) between 1 and 5000`),
+    check("notes_title_length", sql`char_length(${t.title}) <= 120`),
+    check("notes_body_length", sql`char_length(${t.body}) <= 5000`),
+    check("notes_not_empty", sql`char_length(${t.title}) > 0 or char_length(${t.body}) > 0`),
   ],
 );

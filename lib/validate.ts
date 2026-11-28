@@ -10,6 +10,7 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/; // the database rejects impossible days like 2026-02-30
 const MAX_FIELD = 1000;
 const MAX_NOTE = 5000;
+const MAX_TITLE = 120;
 const MAX_IMPORT = { entries: 5000, notes: 1000 };
 
 const invalid = (what: string): never => {
@@ -47,16 +48,21 @@ export function cleanEntry(input: unknown): Entry {
 }
 
 /**
- * @param input ex: { id: "n1", text: " Buy flowers ", created: "2026-11-27T09:00:00.000Z" }
- * @returns ex: { id: "n1", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z" }
- * @throws Error on a bad id, or text that is empty or over 5000 characters.
+ * A note needs a title, text, or both. Notes saved before titles existed have no title; they get "".
+ *
+ * @param input ex: { id: "n1", title: " Flowers ", text: " Buy flowers ", created: "2026-11-27T09:00:00.000Z" }
+ * @returns ex: { id: "n1", title: "Flowers", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z" }
+ * @throws Error on a bad id, a title over 120 or text over 5000 characters, or when both are empty.
  */
 export function cleanNote(input: unknown): Note {
-  if (!isObject(input) || typeof input.text !== "string") return invalid("note");
+  if (!isObject(input) || typeof input.text !== "string" || !["string", "undefined"].includes(typeof input.title)) return invalid("note");
+  const title = ((input.title as string | undefined) ?? "").trim();
   const text = input.text.trim();
-  if (!text || text.length > MAX_NOTE) return invalid("note text");
+  if (title.length > MAX_TITLE) return invalid("note title");
+  if (text.length > MAX_NOTE) return invalid("note text");
+  if (!title && !text) return invalid("note: title and text are empty");
   const created = typeof input.created === "string" && !Number.isNaN(Date.parse(input.created)) ? input.created : new Date().toISOString();
-  return { id: cleanId(input.id), text, created };
+  return { id: cleanId(input.id), title, text, created };
 }
 
 /**
