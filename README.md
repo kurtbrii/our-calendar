@@ -9,15 +9,23 @@ Click a day to add an entry. Pick a label (Food, Stroll or General) and fill its
 
 ## Run
 
+Put the Neon connection string in `.env` as `DATABASE_URL` (git ignores it). On Vercel, set it in the project's Environment Variables.
+
 ```bash
 npm install
-npm run dev     # http://localhost:3000
-npm test        # date math self-check (Node 23.6+ runs .ts directly)
+npm run dev          # http://localhost:3000 (writes to the database in DATABASE_URL)
+npm test             # date math and input validation (Node 23.6+ runs .ts directly)
 npm run lint && npm run build
+npm run db:generate  # after changing db/schema.ts: write a new migration into drizzle/
+npm run db:migrate   # apply pending migrations to the database
 ```
+
+Live: https://jubrii-calendar.vercel.app (no login yet: anyone with the link can edit).
 
 ## Where things live
 
-- `lib/labels.ts`: the labels and their fields. A new label is one more object in `LABELS`.
-- `lib/storage.ts`: storage. It is localStorage for now, so data stays in one browser. Replace `useStored` when the database lands; the components do not change.
-- `components/CalendarApp.tsx`: owns all state, so switching views keeps everything.
+- `lib/labels.ts`: the labels, their fields and the data shapes. A new label is one more object in `LABELS` plus a row in `production.labels`.
+- `db/schema.ts`: the Postgres tables, all in the `production` schema. The database itself rejects bad or oversized rows.
+- `db/queries.ts` / `app/actions.ts`: reading, and every write. Each write checks its input with `lib/validate.ts` first.
+- `components/CalendarApp.tsx`: owns all state, so switching views keeps everything. Changes show at once and are undone if the server rejects them.
+- `lib/storage.ts`: per-device view settings in localStorage, and the one-time move of old localStorage data into the database.
