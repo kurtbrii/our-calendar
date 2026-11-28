@@ -1,8 +1,8 @@
 /**
- * Label definitions: each label's name, default color and the fields its entries hold.
- * The day dialog and the chips read these fields, so a new label is one more object in LABELS.
+ * Label definitions and the calendar's data shapes (shared by the browser and the server).
+ * The day dialog and the chips read the fields, so a new label is one more object in LABELS.
  *
- * Called from: CalendarApp → LabelList / DayDialog / Chips
+ * Called from: CalendarApp → LabelList / DayDialog / Chips; app/actions.ts and db/queries.ts (types, validation)
  */
 
 export type Field = { key: string; name: string; type?: "time" | "textarea" };
@@ -19,6 +19,15 @@ export type Label = {
 
 /** One thing written on one day. ex: { id: "lq2x9k3", date: "2026-11-26", labelId: "food", values: { lunch: "Adobo" } } */
 export type Entry = { id: string; date: string; labelId: string; values: Record<string, string> };
+
+/** ex: { id: "mi3k2x9qa7f1", text: "Book the table for Saturday", created: "2026-11-26T09:30:00.000Z" } */
+export type Note = { id: string; text: string; created: string };
+
+/**
+ * Everything the calendar loads from the database.
+ * ex: { entries: [entry], notes: [note], colors: { food: "#B0643F", stroll: "#6F7D5C", general: "#5E4B43" } }
+ */
+export type CalendarData = { entries: Entry[]; notes: Note[]; colors: Record<string, string> };
 
 export const LABELS: Label[] = [
   {
