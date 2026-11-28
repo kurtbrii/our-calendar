@@ -20,7 +20,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; } /* the app is a fixed frame; only its panels scroll */
 body {
   font: 14px/1.4 var(--font-sans), system-ui, sans-serif;
   color: var(--ink);
@@ -258,7 +258,8 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
 .day-num.today { background: var(--noir); color: var(--paper); }
 
 /* Year (Option B): sticky header row and day column freeze while the sheet scrolls both ways */
-.year-scroll { height: 100%; overflow: auto; overscroll-behavior: contain; }
+/* position: relative anchors the hidden .sr-only day labels here; without it they stretch the whole page */
+.year-scroll { position: relative; height: 100%; overflow: auto; overscroll-behavior: contain; }
 .year {
   width: max(100%, 52px + 12 * 150px);
   table-layout: fixed;
