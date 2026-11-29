@@ -408,7 +408,10 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
   box-shadow: 0 12px 32px rgba(46, 31, 27, 0.28);
   transform: translateX(-50%);
   animation: fade-up 0.3s var(--ease);
+  -webkit-touch-callout: none; user-select: none; /* a long-press drags instead of selecting text */
+  transition: opacity 0.15s, transform 0.15s;
 }
+.agenda-card[data-dragging] { opacity: 0.45; transform: scale(0.97); }
 .toast .icon-btn { width: 30px; height: 30px; color: var(--paper); }
 .toast .icon-btn:hover { background: rgba(246, 241, 236, 0.12); color: var(--paper); }
 
@@ -492,7 +495,7 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
 .has-agenda { display: flex; flex-direction: column; }
 .has-agenda .month { flex: none; height: auto; }
 .has-agenda .weekdays { border-bottom: 0; }
-.has-agenda .weeks { grid-auto-rows: 50px; padding-bottom: 6px; }
+.has-agenda .weeks { grid-auto-rows: 50px; padding-bottom: 6px; touch-action: pan-y; animation-name: slide-in; } /* pan-y: a sideways swipe is ours, not the browser's */
 .has-agenda .day { display: block; padding: 3px 0 0; border: 0; text-align: center; background: none; }
 .has-agenda .day-num { margin: 0 auto 3px; width: fit-content; min-width: 30px; height: 30px; padding: 0 6px; font-size: 13px; white-space: nowrap; transition: background 0.2s, color 0.2s; }
 .has-agenda .day-num.today { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--noir); }
@@ -524,7 +527,10 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
   box-shadow: inset 4px 0 0 var(--c);
   text-align: left;
   animation: fade-up 0.3s var(--ease);
+  -webkit-touch-callout: none; user-select: none; /* a long-press drags instead of selecting text */
+  transition: opacity 0.15s, transform 0.15s;
 }
+.agenda-card[data-dragging] { opacity: 0.45; transform: scale(0.97); }
 .agenda-card small { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 80%, black); }
 .agenda-card strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .agenda-card span { font-size: 13.5px; color: var(--walnut); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -547,6 +553,7 @@ input:focus, textarea:focus { border-color: var(--walnut); background: #fff; box
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 48px)); } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.97); } }
 /* Same slide as the Notes panel (translateX 24px, --ease), plus the height growing from zero */
 @keyframes sheet-up { from { transform: translateY(100%); } }

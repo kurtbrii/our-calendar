@@ -5,7 +5,7 @@ A calendar for meals, strolls and plans, with two views of the same data:
 - **Month:** a Google Calendar style month, weeks start on Sunday.
 - **Year:** one sheet for the whole year. Days 1–31 run down a frozen left column and months run across a frozen top row. Weekends are tinted. Days a month does not have are black.
 
-Drag an entry to another day to move it, in either view, or change its Date in the popover (a day that has a Food refuses a second one). Click a day to add an entry. Pick a label (Food, Stroll or General) and fill its fields. Food is once a day, so a second Food on the same day edits the first one. What you type is kept however you close the popover (Save, ×, Esc, clicking outside); only Cancel throws it away. Tick labels in the sidebar to show or hide them. The menu button at the top right opens Notes; tap a note to edit it.
+Drag an entry to another day to move it, in either view, or change its Date in the popover (a day that has a Food refuses a second one). On a phone, long-press a plan in the list, then drag it onto a day in the grid; swipe the grid sideways to change month. Click a day to add an entry. Pick a label (Food, Stroll or General) and fill its fields. Food is once a day, so a second Food on the same day edits the first one. What you type is kept however you close the popover (Save, ×, Esc, clicking outside); only Cancel throws it away. Tick labels in the sidebar to show or hide them. The menu button at the top right opens Notes; tap a note to edit it.
 
 ## Run
 

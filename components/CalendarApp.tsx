@@ -4,7 +4,7 @@
  *
  * Called from: app/page.tsx → Calendar (client-only) → CalendarApp
  */
-import { useEffect, useState, type HTMLAttributes } from "react";
+import { useEffect, useState, type CSSProperties, type HTMLAttributes } from "react";
 import * as actions from "@/app/actions";
 import { dayKey, fromKey } from "@/lib/dates";
 import { LABELS, type CalendarData, type Entry, type Note } from "@/lib/labels";
@@ -15,13 +15,14 @@ import { Icon } from "./Icon";
 import LabelList from "./LabelList";
 import MonthView from "./MonthView";
 import NotesPanel from "./NotesPanel";
+import { useSwipe, useTouchDrag } from "./touch";
 import { usePhone } from "./usePhone";
 import YearView from "./YearView";
 
 type View = "month" | "year";
 
 /** Props for one day cell: open on click or Enter/Space, and accept a dropped chip. ex: <div {...cellProps(date)}> */
-export type CellProps = (date: Date) => HTMLAttributes<HTMLDivElement> & { "data-over"?: boolean; "data-selected"?: boolean };
+export type CellProps = (date: Date) => HTMLAttributes<HTMLDivElement> & { "data-day": string; "data-over"?: boolean; "data-selected"?: boolean };
 /** Props that make one chip draggable. ex: <span {...chipProps(entry)}> */
 export type ChipProps = (entry: Entry) => HTMLAttributes<HTMLSpanElement> & { "data-dragging"?: boolean };
 
@@ -48,6 +49,7 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
   const agenda = usePhone() && view === "month"; // phone Month view: dot grid + agenda list, like Google Calendar mobile
   const [dragged, setDragged] = useState<Entry | null>(null);
   const [over, setOver] = useState<string | null>(null); // day key under the dragged chip, for the drop highlight
+  const [dir, setDir] = useState(1); // 1 after going forward, -1 back: the phone grid slides in from that side
 
   // One time per browser: move what the localStorage version saved here into the database.
   useEffect(() => {
@@ -70,8 +72,11 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
   const visible = labels.filter((l) => l.visible).map((l) => l.id);
   const byDay = Map.groupBy(sorted.filter((e) => visible.includes(e.labelId)), (e) => e.date);
 
-  const step = (n: number) =>
+  const step = (n: number) => {
+    setDir(n);
     setCursor((c) => view === "month" ? new Date(c.getFullYear(), c.getMonth() + n, 1) : new Date(c.getFullYear() + n, c.getMonth(), 1));
+  };
+  const swipe = useSwipe(step);
   const onOpen = (date: Date, anchor?: DOMRect) => {
     if (view === "year") setCursor(date); // so switching to Month lands on the month just edited
     setOpen({ date, anchor });
@@ -156,6 +161,7 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
         if (dragged && canDrop(key)) saveEntry({ ...dragged, date: key });
         endDrag();
       },
+      "data-day": key, // lets a finger drag find the cell under it
       "data-over": over === key || undefined,
       "data-selected": (agenda && key === selected) || undefined,
     };
@@ -170,6 +176,15 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
     },
     onDragEnd: endDrag,
     "data-dragging": dragged?.id === entry.id || undefined,
+  });
+  // Phone: HTML drag does not start from a finger, so the agenda's cards drag by long-press instead.
+  const touchDrag = useTouchDrag<Entry>({
+    start: setDragged,
+    over: (key) => setOver(key && canDrop(key) ? key : null),
+    drop: (entry, key) => {
+      if (key && key !== entry.date && fits(entry, key)) saveEntry({ ...entry, date: key });
+      endDrag();
+    },
   });
   const viewProps = { byDay, labels, cellProps, chipProps };
 
@@ -211,11 +226,12 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
       </aside>
 
       <main className="main">
-        <div className={agenda ? "surface has-agenda" : "surface"} key={view}>
+        <div className={agenda ? "surface has-agenda" : "surface"} key={view} style={{ "--dir": dir } as CSSProperties}>
           {view === "month"
-            ? <MonthView month={cursor} {...viewProps} />
+            ? <MonthView month={cursor} {...viewProps} swipe={agenda ? swipe : undefined} />
             : <YearView year={cursor.getFullYear()} {...viewProps} />}
-          {agenda && <Agenda month={cursor} selected={selected} byDay={byDay} labels={labels} onOpen={onOpen} />}
+          {agenda && <Agenda month={cursor} selected={selected} byDay={byDay} labels={labels} onOpen={onOpen}
+            touchDrag={touchDrag} dragging={dragged?.id} />}
         </div>
         {agenda && (
           <button className="fab" aria-label="New entry on the selected day" onClick={() => onOpen(fromKey(selected))}>

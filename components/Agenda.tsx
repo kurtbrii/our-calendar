@@ -1,10 +1,11 @@
 /**
  * Phone Month view, lower half: the month's plans as a list, one row per day, like Google Calendar's mobile
  * agenda. The selected day is always listed (so an empty day can be tapped to add) and scrolls into view.
+ * Long-press a card, then drag it onto a day in the grid above to move it.
  *
  * Called from: app/page.tsx → Calendar → CalendarApp (phone, Month view) → Agenda
  */
-import { useEffect, type CSSProperties } from "react";
+import { useEffect, type CSSProperties, type HTMLAttributes } from "react";
 import { dayKey, fromKey } from "@/lib/dates";
 import type { Entry, Label } from "@/lib/labels";
 
@@ -18,9 +19,13 @@ type Props = {
   labels: Label[];
   /** Opens the day sheet to add or edit. */
   onOpen: (date: Date) => void;
+  /** Long-press handlers that let a card be dragged onto a day in the grid above. */
+  touchDrag: (entry: Entry) => HTMLAttributes<HTMLElement>;
+  /** Id of the entry being dragged, shown faded. ex: "mwxr09cnokdbz7" */
+  dragging?: string;
 };
 
-export default function Agenda({ month, selected, byDay, labels, onOpen }: Props) {
+export default function Agenda({ month, selected, byDay, labels, onOpen, touchDrag, dragging }: Props) {
   const prefix = dayKey(month).slice(0, 7); // "2026-11"
   const days = [...new Set([...byDay.keys(), selected])].filter((k) => k.startsWith(prefix)).sort();
   const today = dayKey(new Date());
@@ -49,7 +54,8 @@ export default function Agenda({ month, selected, byDay, labels, onOpen }: Props
                 const lead = label.once ? undefined : filled[0];
                 const rest = label.once ? filled : filled.slice(1);
                 return (
-                  <button key={entry.id} className="agenda-card" style={{ "--c": label.color } as CSSProperties} onClick={() => onOpen(date)}>
+                  <button key={entry.id} className="agenda-card" style={{ "--c": label.color } as CSSProperties} onClick={() => onOpen(date)}
+                    data-dragging={dragging === entry.id || undefined} {...touchDrag(entry)}>
                     <small>{label.name}</small>
                     {lead && <strong>{entry.values[lead.key]}</strong>}
                     {rest.map((f) => (
