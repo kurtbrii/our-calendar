@@ -1,5 +1,5 @@
 /**
- * The popover that opens when a day is clicked: lists that day's entries and adds or edits one.
+ * The popover that opens when a day is clicked: lists that day's entries and adds or edits one, including its date.
  * Food is once a day, so picking Food on a day that has it edits the existing entry instead of adding a second.
  *
  * Called from: app/page.tsx → CalendarApp → DayDialog
@@ -20,11 +20,13 @@ type Props = {
   entries: Entry[];
   labels: Label[];
   onSave: (entry: Entry) => void;
+  /** false when the entry cannot go on that day (a second Food). ex: fits(foodEntry, "2026-11-30") → false */
+  fits: (entry: Entry, day: string) => boolean;
   onDelete: (id: string) => void;
   onClose: () => void;
 };
 
-export default function DayDialog({ date, anchor, entries, labels, onSave, onDelete, onClose }: Props) {
+export default function DayDialog({ date, anchor, entries, labels, onSave, fits, onDelete, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const draftFor = (label: Label): Entry =>
     (label.once && entries.find((e) => e.labelId === label.id)) ||
@@ -49,8 +51,10 @@ export default function DayDialog({ date, anchor, entries, labels, onSave, onDel
 
   const discard = useRef(false);
   const hasContent = Object.values(draft.values).some((v) => v.trim());
+  const clash = !!draft.date && !fits(draft, draft.date);
   // Every way out of a draft keeps it (Save, ×, Esc, click outside, switching label or entry); only Cancel discards.
-  const keep = () => hasContent && onSave(draft);
+  // A cleared or clashing date falls back to this day, so the text is never lost.
+  const keep = () => hasContent && onSave(draft.date && !clash ? draft : { ...draft, date: dayKey(date) });
   const switchTo = (next: Entry) => {
     keep();
     setDraft(next);
@@ -115,12 +119,18 @@ export default function DayDialog({ date, anchor, entries, labels, onSave, onDel
                 : <input type={f.type ?? "text"} value={draft.values[f.key] ?? ""} onChange={(e) => setValue(f.key, e.target.value)} />}
             </label>
           ))}
+          <label className="field">
+            <span>Date</span>
+            <input type="date" required value={draft.date} onChange={(e) => setDraft((d) => ({ ...d, date: e.target.value }))} />
+          </label>
         </div>
 
         <footer className="sheet-foot">
-          <span className="muted">{label.once && editing ? "Once a day" : ""}</span>
+          <span className="muted" role={clash ? "alert" : undefined}>
+            {clash ? `That day already has ${label.name}` : label.once && editing ? "Once a day" : ""}
+          </span>
           <button type="button" className="btn" onClick={cancel}>Cancel</button>
-          <button className="btn primary" disabled={!hasContent}>
+          <button className="btn primary" disabled={!hasContent || clash}>
             {editing ? "Save changes" : "Save"}
           </button>
         </footer>

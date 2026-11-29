@@ -7,37 +7,27 @@
  *
  * Called from: CalendarApp (and DayDialog / NotesPanel / LabelList through it) → these functions
  */
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { loadCalendar } from "@/db/queries";
 import { entries, labels, notes } from "@/db/schema";
 import type { CalendarData, Entry, Note } from "@/lib/labels";
-import { cleanColor, cleanDate, cleanEntry, cleanId, cleanImport, cleanNote } from "@/lib/validate";
+import { cleanColor, cleanEntry, cleanId, cleanImport, cleanNote } from "@/lib/validate";
 
 /**
- * Adds an entry, or updates its fields when the id exists. Date and label never change on update.
+ * Adds an entry, or updates its day and fields when the id exists (editing, or dragging it to another day).
+ * The label never changes on update.
  *
  * @param input ex: { id: "mwxr09cnokdbz7", date: "2026-11-27", labelId: "food", values: { breakfast: "Pancakes" } }
- * @throws Error when the input is invalid, or a second Food is added to a day (database unique index).
+ * @throws Error when the input is invalid, or a second Food lands on a day (database unique index).
  */
 export async function saveEntry(input: Entry) {
   const entry = cleanEntry(input);
   await db.insert(entries).values(entry).onConflictDoUpdate({
     target: entries.id,
-    set: { values: entry.values, updatedAt: new Date() },
-    setWhere: and(eq(entries.date, entry.date), eq(entries.labelId, entry.labelId)), // an id cannot move to another day or label
+    set: { date: entry.date, values: entry.values, updatedAt: new Date() },
+    setWhere: eq(entries.labelId, entry.labelId), // an id cannot change label
   });
-}
-
-/**
- * Moves an entry to another day (drag and drop in either view).
- *
- * @param id ex: "mwxr09cnokdbz7"
- * @param date The day it was dropped on. ex: "2026-11-30"
- * @throws Error when the input is invalid, or a Food lands on a day that has one (database unique index).
- */
-export async function moveEntry(id: string, date: string) {
-  await db.update(entries).set({ date: cleanDate(date), updatedAt: new Date() }).where(eq(entries.id, cleanId(id)));
 }
 
 /** @param id ex: "mwxr09cnokdbz7" */

@@ -119,18 +119,12 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
       failed();
     });
   };
-  const moveEntry = (entry: Entry, date: string) => {
-    setEntries((all) => upsert(all, { ...entry, date }));
-    actions.moveEntry(entry.id, date).catch(() => {
-      setEntries((all) => upsert(all, entry));
-      failed();
-    });
-  };
+  /** A day that has a Food refuses a second one. ex: fits(foodEntry, "2026-11-30") → false when Nov 30 has Food */
+  const fits = (entry: Entry, key: string) =>
+    !(LABELS.find((l) => l.id === entry.labelId)?.once && entries.some((e) => e.labelId === entry.labelId && e.date === key && e.id !== entry.id));
 
-  // Drag a chip onto another day to move it, like Google Calendar. A day that has a Food refuses a second one.
-  const canDrop = (key: string) =>
-    !!dragged && key !== dragged.date &&
-    !(LABELS.find((l) => l.id === dragged.labelId)?.once && entries.some((e) => e.labelId === dragged.labelId && e.date === key));
+  // Drag a chip onto another day to move it, like Google Calendar.
+  const canDrop = (key: string) => !!dragged && key !== dragged.date && fits(dragged, key);
   const endDrag = () => {
     setDragged(null);
     setOver(null);
@@ -159,7 +153,7 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
       },
       onDrop: (e) => {
         e.preventDefault();
-        if (dragged && canDrop(key)) moveEntry(dragged, key);
+        if (dragged && canDrop(key)) saveEntry({ ...dragged, date: key });
         endDrag();
       },
       "data-over": over === key || undefined,
@@ -238,6 +232,7 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
         <DayDialog date={open.date} anchor={open.anchor} labels={labels}
           entries={sorted.filter((e) => e.date === dayKey(open.date))}
           onSave={saveEntry}
+          fits={fits}
           onDelete={deleteEntry}
           onClose={() => setOpen(null)} />
       )}
