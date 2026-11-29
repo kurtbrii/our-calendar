@@ -45,10 +45,17 @@ export async function deleteEntry(id: string) {
   await db.delete(entries).where(eq(entries.id, cleanId(id)));
 }
 
-/** @param note ex: { id: "mi3k2x9qa7f1", title: "Flowers", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z" } (created is set by the database) */
-export async function addNote(note: Note) {
+/**
+ * Adds a note, or updates its title and text when the id exists. The created date never changes.
+ *
+ * @param note ex: { id: "mi3k2x9qa7f1", title: "Flowers", text: "Buy flowers", created: "2026-11-27T09:00:00.000Z" } (created is set by the database)
+ */
+export async function saveNote(note: Note) {
   const { id, title, text } = cleanNote(note);
-  await db.insert(notes).values({ id, title, body: text });
+  await db.insert(notes).values({ id, title, body: text }).onConflictDoUpdate({
+    target: notes.id,
+    set: { title, body: text, updatedAt: new Date() },
+  });
 }
 
 /** @param id ex: "mi3k2x9qa7f1" */

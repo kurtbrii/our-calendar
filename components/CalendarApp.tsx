@@ -94,10 +94,12 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
       failed();
     });
   };
-  const addNote = (note: Note) => {
-    setNotes((all) => [note, ...all]);
-    actions.addNote(note).catch(() => {
-      setNotes((all) => all.filter((n) => n.id !== note.id));
+  const saveNote = (note: Note) => {
+    const old = notes.find((n) => n.id === note.id);
+    const put = (all: Note[], n: Note) => (old ? all.map((x) => (x.id === n.id ? n : x)) : [n, ...all]); // a new note goes on top
+    setNotes((all) => put(all, note));
+    actions.saveNote(note).catch(() => {
+      setNotes((all) => (old ? put(all, old) : all.filter((n) => n.id !== note.id)));
       failed();
     });
   };
@@ -228,7 +230,7 @@ export default function CalendarApp({ initial }: { initial: CalendarData }) {
         )}
       </main>
 
-      <NotesPanel open={notesOpen} notes={notes} onAdd={addNote} onDelete={deleteNote} />
+      <NotesPanel open={notesOpen} notes={notes} onSave={saveNote} onDelete={deleteNote} />
       {/* Tablet and phone: dims the calendar behind an open drawer; a tap closes it */}
       <div className="scrim" aria-hidden onClick={() => { setMenuOpen(false); setNotesOpen(false); }} />
 
